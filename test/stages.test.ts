@@ -29,7 +29,7 @@ describe.each(STAGES)('stage %s', (id) => {
     }
     const tables = [...Object.values(st.bin.instances), ...Object.values(st.bin.breakables)];
     expect(tables.reduce((n, [, c]) => n + c, 0)).toBe(st.bin.count);
-  });
+  }, 20000); // about 4 s a stage on a laptop: one expect for each of ~100k instances
   it('knows every mesh it places', () => {
     for (const key of [...Object.keys(st.bin.instances), ...Object.keys(st.bin.breakables)]) {
       const [mesh, k] = key.split('~');
