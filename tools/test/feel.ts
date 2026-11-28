@@ -74,10 +74,10 @@ function handbrake(car: string, s: Surface, pull: number) {
 }
 
 /**
- * A drift after a short handbrake flick at 60 km/h (0.35 s, full left), then for 3 s: throttle and a steady steer.
- * `into` > 0 steers into the turn, < 0 counter-steers; mode 'key' uses full-lock digital taps like a keyboard.
+ * A drift after a short handbrake flick at 60 km/h (0.35 s, full left), then for 3 s: throttle and a steer.
+ * `into` > 0 steers into the turn, < 0 counter-steers; a function of the time gives a keyboard pattern (digital steer).
  */
-function drift(car: string, s: Surface, throttle: number, into: number) {
+function drift(car: string, s: Surface, throttle: number, into: number | ((t: number) => number)) {
   const { v, step } = makeCar(car, s);
   runUp(v, step, 60);
   let t = 0;
@@ -86,7 +86,8 @@ function drift(car: string, s: Surface, throttle: number, into: number) {
   const slips: number[] = [];
   for (t = 0; t < 3; t += PHYSICS_DT) {
     // left-hand drift: slip > 0; steering into it is negative steer
-    step({ ...noInput(), throttle, steer: -into });
+    const k = typeof into === 'number' ? into : into(t);
+    step({ ...noInput(), throttle, steer: -k, digitalSteer: typeof into !== 'number' });
     const sl = v.bodySlipDeg;
     if (Math.abs(sl) > 100) spun = true;
     if (t > 0.5) {
@@ -147,6 +148,10 @@ for (const car of CARS) {
       console.log(`${tag} drift thr.8 centre  ${drift(car, s, 0.8, 0)}`);
       console.log(`${tag} drift thr.8 counter ${drift(car, s, 0.8, -0.6)}`);
       console.log(`${tag} drift lift  centre  ${drift(car, s, 0, 0)}`);
+      // the keyboard: full lock into the turn held, the key released after 0.6 s, a 0.4 s counter-steer tap at 1 s
+      console.log(`${tag} keys  hold into   ${drift(car, s, 1, () => 1)}`);
+      console.log(`${tag} keys  tap, release ${drift(car, s, 1, (t) => (t < 0.6 ? 1 : 0))}`);
+      console.log(`${tag} keys  counter tap ${drift(car, s, 1, (t) => (t < 0.6 ? 1 : t >= 1 && t < 1.4 ? -1 : 0))}`);
     }
     if (TESTS.includes('steer')) {
       console.log(`${tag} steer ${steer(car, s, 70)}`);

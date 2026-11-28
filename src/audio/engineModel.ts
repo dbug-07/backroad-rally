@@ -74,6 +74,8 @@ export class EngineSound {
   rpm = 0;
   /** rpm with this frame's limiter dip (the frame-rate view of what the audio graph schedules). */
   rpmDipped = 0;
+  /** How long the sim's engine has sat at its limiter with the throttle down (s). */
+  private limitHold = 0;
   rpm01 = 0;
   /** Engine volume without the limiter dip (volume_min + volume_load x load + volume_rpm x rpm01). */
   volume = 0;
@@ -153,10 +155,15 @@ export class EngineSound {
 
     let rpm = this.smoothed;
 
-    // the limiter (hysteresis: it lets go 3% lower than it engages)
+    // the limiter (hysteresis: it lets go 3% lower than it engages). It engages only once the sim's engine has sat
+    // at its limiter for limiter_hold_s: the driven wheels touch it for an instant before an automatic upshift
     this.popCooldown = Math.max(0, this.popCooldown - dt);
     const onNorm = N('limiter_on_norm', 0.99);
-    const wantLimit = throttle >= N('limiter_throttle_min', 0.6) && rpm >= this.limitRpm * (this.limiter ? onNorm - 0.03 : onNorm);
+    const pushing = throttle >= N('limiter_throttle_min', 0.6);
+    this.limitHold = pushing && inp.simRpm >= this.spec.maxRpm * 0.995 ? this.limitHold + dt : 0;
+    const wantLimit = pushing && (this.limiter
+      ? rpm >= this.limitRpm * (onNorm - 0.03)
+      : rpm >= this.limitRpm * onNorm && this.limitHold >= N('limiter_hold_s', 0));
     if (wantLimit && !this.limiter) this.limiterPhase = 0;
     this.limiter = wantLimit;
     this.limiterEnv = 0;

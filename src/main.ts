@@ -779,13 +779,16 @@ async function runStage(play: PlaySetup | null) {
       if (pressed.has('livery')) model.setLivery(car.liveries[(liveryIndex = (liveryIndex + 1) % car.liveries.length)]);
       if (pressed.has('recover') && arcade.recover(vehicle, true)) sim.snap();
       if (pressed.has('assist')) vehicle.setTractionAssist(!vehicle.tractionAssist);
-      // a shift key with the automatic switches the gearbox to manual (and keeps it: the settings' "gearbox")
-      if ((pressed.has('shiftUp') || pressed.has('shiftDown')) && !vehicle.manualGears && !params.has('autopilot')) {
+      // a shift key with the automatic switches the gearbox to manual (and keeps it: the settings' "gearbox"); only
+      // while driving, since the gamepad's A and B also confirm and go back on the results
+      const phaseNow = (level as { run?: StageRun }).run?.phase;
+      const shifting = (pressed.has('shiftUp') || pressed.has('shiftDown')) && (phaseNow === undefined || phaseNow === 'countdown' || phaseNow === 'running');
+      if (shifting && !vehicle.manualGears && !params.has('autopilot')) {
         gameSettings.manualGears = true;
         settingsHost.applyGame();
       }
-      if (pressed.has('shiftUp')) vehicle.requestShift(1);
-      if (pressed.has('shiftDown')) vehicle.requestShift(-1);
+      if (shifting && pressed.has('shiftUp')) vehicle.requestShift(1);
+      if (shifting && pressed.has('shiftDown')) vehicle.requestShift(-1);
       sim.advance(dt, input, level.step);
     }
     level.frame?.(dt, chase.camera.position);

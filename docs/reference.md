@@ -973,7 +973,8 @@ The audio code is in `src/audio/` and uses Web Audio.
   They crossfade at equal power by a "sound rpm". The sound rpm follows the simulation's
   rpm, with a lead and a blip on a downshift. The simulation's rpm includes the clutch at
   a launch, wheelspin and wheels that spin up in the air, so the sound adds no revs of its
-  own. The limiter sounds when the simulation's engine is at its limiter.
+  own. The limiter sounds when the simulation's engine has been at its limiter for 0.15 s
+  (`limiter_hold_s`), so the instant before an automatic upshift is silent.
 - **Rev limiter.** Its cuts are scheduled on the audio clock.
 - **Tyres.** The roll and skid sounds follow the surface under each wheel.
 - **Stage sounds.** The stage adds the ambience (the stage's own by day, one night
