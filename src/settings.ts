@@ -5,7 +5,8 @@
 // write is guarded, and the defaults always work.
 //
 //   hud      { v: 2, units: 'kmh' | 'mph', speedo: 'number' | 'dial', size: 80..130 (%), debug: boolean }
-//   game     { camera: -1 | 0..3, fov: 0 | 30..56, stability: 0..1, countersteer: 0..1, tractionAssist, ghost, rivalGhosts: 0 | 3 | 99 }
+//   game     { camera: -1 | 0..3, fov: 0 | 30..56, stability: 0..1, countersteer: 0..1, drift: 0..1, tractionAssist, manualGears,
+//              ghost, rivalGhosts: 0 | 3 | 99 }
 //   display  { quality: 'auto' | 'low' | 'medium' | 'high', fpsLimit: 0 | 30 | 60 | 120 | 144, renderScale: 0 | 50..100, drawDistance: -1 | 0..3 }
 //   audio    { master, muted, groups: { engine, surface, sfx, ui, music, ambience, crowd, weather } }
 //   run      { weather, condition, stage, reverse, car, livery }   (the last picks in the garage and stage select; key J)
@@ -104,6 +105,8 @@ export interface GameSettings {
   fov: number;
   stability: number;
   countersteer: number;
+  /** Drift assist strength (src/sim/arcade.ts updateDrift); 0 = off. */
+  drift: number;
   tractionAssist: boolean;
   /** Manual gearbox: E / Q (gamepad B / A) shift; auto shifts by itself. */
   manualGears: boolean;
@@ -113,7 +116,7 @@ export interface GameSettings {
   rivalGhosts: number;
 }
 
-export const GAME_DEFAULTS: GameSettings = { camera: -1, fov: 0, stability: 1, countersteer: 1, tractionAssist: true, manualGears: false, ghost: true, rivalGhosts: 3 };
+export const GAME_DEFAULTS: GameSettings = { camera: -1, fov: 0, stability: 1, countersteer: 1, drift: 1, tractionAssist: true, manualGears: false, ghost: true, rivalGhosts: 3 };
 
 export function loadGameSettings(): GameSettings {
   const s = { ...GAME_DEFAULTS };
@@ -123,6 +126,7 @@ export function loadGameSettings(): GameSettings {
     if (isNum(g.fov)) s.fov = g.fov <= 1 ? 0 : clamp(g.fov, 30, 56);
     if (isNum(g.stability)) s.stability = clamp(g.stability, 0, 1);
     if (isNum(g.countersteer)) s.countersteer = clamp(g.countersteer, 0, 1);
+    if (isNum(g.drift)) s.drift = clamp(g.drift, 0, 1);
     if (typeof g.tractionAssist === 'boolean') s.tractionAssist = g.tractionAssist;
     if (typeof g.manualGears === 'boolean') s.manualGears = g.manualGears;
     if (typeof g.ghost === 'boolean') s.ghost = g.ghost;

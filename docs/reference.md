@@ -210,6 +210,7 @@ The settings screen is in the title menu and in the pause menu
 | | field of view | 30–56° in steps of 2 (the camera's own, 40°) |
 | | stability assist | off–100% in steps of 25 (100%) |
 | | counter-steer assist | off–100% in steps of 25 (100%) |
+| | drift assist | off–100% in steps of 25 (100%) |
 | | traction assist | on / off (on) |
 | | gearbox | auto / manual (auto) |
 | | speed units | km/h / mph |
@@ -245,7 +246,7 @@ section:
 | Key | Contents |
 |---|---|
 | `backroad-rally.hud` | `v`, units, speed display, stage progress, HUD size, the debug panel |
-| `backroad-rally.game` | camera, field of view, stability, counter-steer, traction assist, gearbox, ghost, rival ghosts |
+| `backroad-rally.game` | camera, field of view, stability, counter-steer, drift assist, traction assist, gearbox, ghost, rival ghosts |
 | `backroad-rally.display` | quality, frame-rate limit, render resolution, draw distance |
 | `backroad-rally.audio` | master, mute, the volume of each group |
 | `backroad-rally.run` | the last selections: stage, direction, time of day, weather, car, livery |
@@ -1080,7 +1081,8 @@ These parts are not in the original game. Their values are in `cars_tuning.json`
   car straight. On the throttle, the rear grip goes down to × 0.75 and a small push
   along the travel keeps the speed. The stability assist is off while the drift assist
   holds the slide. If the car swings through straight to the other side, the drift
-  assist stays off for 0.8 s, unless you pull the handbrake.
+  assist stays off for 0.8 s, unless you pull the handbrake. The setting "drift assist"
+  scales it; at off, the stability assist handles slides as in the original.
 
 ## Asset conversion
 

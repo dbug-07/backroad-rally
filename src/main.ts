@@ -319,6 +319,7 @@ async function runStage(play: PlaySetup | null) {
     chase.fovOverride = gameSettings.fov;
     arcade.stabilityAssist = vehicle.t.arcade.stability_default * gameSettings.stability;
     arcade.countersteerAssist = vehicle.t.arcade.countersteer_default * gameSettings.countersteer;
+    arcade.driftAssist = gameSettings.drift;
     if (vehicle.tractionAssist !== gameSettings.tractionAssist) vehicle.setTractionAssist(gameSettings.tractionAssist);
     // the robot driver shifts with the automatic
     vehicle.manualGears = gameSettings.manualGears && !params.has('autopilot');

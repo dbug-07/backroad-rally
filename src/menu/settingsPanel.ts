@@ -79,6 +79,10 @@ export function settingsScreen(menu: MenuController, host: SettingsHost, onClose
       g.countersteer = step(g.countersteer, dir, 0.25, 0, 1);
       host.applyGame();
     } });
+    opt({ text: 'drift assist', value: () => pct(g.drift), onAdjust: (dir) => {
+      g.drift = step(g.drift, dir, 0.25, 0, 1);
+      host.applyGame();
+    } });
     opt({ text: 'traction assist', value: () => (g.tractionAssist ? 'on' : 'off'), onAdjust: () => {
       g.tractionAssist = !g.tractionAssist;
       host.applyGame();
@@ -124,7 +128,8 @@ export function settingsScreen(menu: MenuController, host: SettingsHost, onClose
       host.applyHud();
     }, 18);
     item('back', onClose);
-    hint = 'left / right or click ‹ › to change  ·  changes apply at once\ntraction assist: on tames wheelspin at speed, off lets the tail slide\nrival ghosts: the career races all of them unless off; quick stage the 3 nearest your best';
+    // one line: the page has no room for more at 16:9 (the bottom bar already says how to change a row)
+    hint = 'traction assist off lets the wheels spin  ·  manual gearbox: e / q shift';
   } else if (page === 'sound') {
     for (const [name, key] of SOUND_ROWS) {
       opt({ text: name, value: () => pct(key === 'master' ? v.master : v.groups[key]), onAdjust: (dir) => {
