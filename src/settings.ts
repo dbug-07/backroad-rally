@@ -105,13 +105,15 @@ export interface GameSettings {
   stability: number;
   countersteer: number;
   tractionAssist: boolean;
+  /** Manual gearbox: E / Q (gamepad B / A) shift; auto shifts by itself. */
+  manualGears: boolean;
   /** Ghost of the best run (quick stage, time attack): slice 10 draws it. */
   ghost: boolean;
   /** Rival ghosts: 0 off, 3, 99 all (slice 10). */
   rivalGhosts: number;
 }
 
-export const GAME_DEFAULTS: GameSettings = { camera: -1, fov: 0, stability: 1, countersteer: 1, tractionAssist: true, ghost: true, rivalGhosts: 3 };
+export const GAME_DEFAULTS: GameSettings = { camera: -1, fov: 0, stability: 1, countersteer: 1, tractionAssist: true, manualGears: false, ghost: true, rivalGhosts: 3 };
 
 export function loadGameSettings(): GameSettings {
   const s = { ...GAME_DEFAULTS };
@@ -122,6 +124,7 @@ export function loadGameSettings(): GameSettings {
     if (isNum(g.stability)) s.stability = clamp(g.stability, 0, 1);
     if (isNum(g.countersteer)) s.countersteer = clamp(g.countersteer, 0, 1);
     if (typeof g.tractionAssist === 'boolean') s.tractionAssist = g.tractionAssist;
+    if (typeof g.manualGears === 'boolean') s.manualGears = g.manualGears;
     if (typeof g.ghost === 'boolean') s.ghost = g.ghost;
     if (g.rivalGhosts === 0 || g.rivalGhosts === 3 || g.rivalGhosts === 99) s.rivalGhosts = g.rivalGhosts;
   }

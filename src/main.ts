@@ -320,6 +320,8 @@ async function runStage(play: PlaySetup | null) {
     arcade.stabilityAssist = vehicle.t.arcade.stability_default * gameSettings.stability;
     arcade.countersteerAssist = vehicle.t.arcade.countersteer_default * gameSettings.countersteer;
     if (vehicle.tractionAssist !== gameSettings.tractionAssist) vehicle.setTractionAssist(gameSettings.tractionAssist);
+    // the robot driver shifts with the automatic
+    vehicle.manualGears = gameSettings.manualGears && !params.has('autopilot');
   };
   actions.applyGame();
 
@@ -776,6 +778,13 @@ async function runStage(play: PlaySetup | null) {
       if (pressed.has('livery')) model.setLivery(car.liveries[(liveryIndex = (liveryIndex + 1) % car.liveries.length)]);
       if (pressed.has('recover') && arcade.recover(vehicle, true)) sim.snap();
       if (pressed.has('assist')) vehicle.setTractionAssist(!vehicle.tractionAssist);
+      // a shift key with the automatic switches the gearbox to manual (and keeps it: the settings' "gearbox")
+      if ((pressed.has('shiftUp') || pressed.has('shiftDown')) && !vehicle.manualGears && !params.has('autopilot')) {
+        gameSettings.manualGears = true;
+        settingsHost.applyGame();
+      }
+      if (pressed.has('shiftUp')) vehicle.requestShift(1);
+      if (pressed.has('shiftDown')) vehicle.requestShift(-1);
       sim.advance(dt, input, level.step);
     }
     level.frame?.(dt, chase.camera.position);
@@ -833,11 +842,11 @@ async function runStage(play: PlaySetup | null) {
 
     const gear = vehicle.gear < 0 ? 'r' : String(vehicle.gear);
     hud.extra = `${car.name} · ${level.info()} · ${Math.abs(vehicle.forwardSpeedKmh).toFixed(0)} km/h · gear ${gear}` +
-      ` · traction assist ${vehicle.tractionAssist ? 'on' : 'off'} · camera ${chase.presetName} · ${controls.device}` +
+      ` · traction assist ${vehicle.tractionAssist ? 'on' : 'off'} · ${vehicle.manualGears ? 'manual' : 'auto'} · camera ${chase.presetName} · ${controls.device}` +
       ` · damage ${damage.enabled ? `${(damage.value * 100).toFixed(0)}%${damage.terminal ? ' (wrecked)' : ''}` : 'off'}` +
       `\n${look.cond.name} · ${weatherName} · post ${look.post.enabled ? 'on' : 'off'} · quality ${look.qualityName}` +
       `${look.scale < 1 ? ` ${Math.round(look.scale * 100)}%` : ''}${auto ? ' (auto)' : ''}${limiter.fps > 0 ? ` · cap ${limiter.fps}` : ''}` +
-      `\nw s a d drive · space handbrake · r recover · esc pause · t traction assist · c camera · l livery · enter restart · k time of day · p post` +
+      `\nw s a d drive · space handbrake · e q shift · r recover · esc pause · t traction assist · c camera · l livery · enter restart · k time of day · p post` +
       ` · u km/h or mph · i speed dial · f3 this panel · n next stage · b direction · j weather`;
     const r0 = performance.now();
     look.render();

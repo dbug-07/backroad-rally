@@ -113,6 +113,12 @@ export const TYRE = {
    */
   tcLoadScale: 0.72,
 };
+/**
+ * The clutch: below the road speed that turns the engine at launchRpmNorm x max rpm, the clutch slips and the
+ * engine runs up toward idle + throttle x (that rpm - idle), so a launch revs and a stalled car doesn't bog at idle.
+ * Free revs rise and fall at these rates (rpm per s).
+ */
+export const ENGINE = { launchRpmNorm: 0.55, freeRiseRpmS: 9000, freeFallRpmS: 6000 };
 /** Chaos ThrottleInputRate / BrakeInputRate defaults and RallyCar's HandbrakeInputRate (per s). */
 const PEDAL_RISE = 6;
 const PEDAL_FALL = 10;
@@ -178,6 +184,11 @@ export class Vehicle {
   // drivetrain
   gear = 1;
   rpm = 0;
+  /** The engine's speed on the slipping clutch (rpm): the floor of rpm at a launch. */
+  private clutchRpm = 0;
+  /** Manual gearbox: the driver shifts with requestShift; no automatic shifts. */
+  manualGears = false;
+  private shiftRequest = 0;
   shiftTimer = 0;
   private sinceShift = 10;
   turboBoost = 0;
@@ -347,6 +358,8 @@ export class Vehicle {
     this.smoothedSteer = this.appliedSteer = 0;
     this.gear = 1;
     this.shiftTimer = 0;
+    this.shiftRequest = 0;
+    this.clutchRpm = 0;
     this.standstillBrakeTime = 0;
     this.turboBoost = 0;
     this.throttleInput = this.brakeInput = this.handbrakeInput = 0;
@@ -572,17 +585,44 @@ export class Vehicle {
     return g > 0 ? this.t.gearRatios[g - 1] : g < 0 ? -this.t.reverseRatio : 0;
   }
 
+  /** Manual gearbox: shift up (+1) or down (-1) at the next step. */
+  requestShift(dir: 1 | -1): void {
+    this.shiftRequest = dir;
+  }
+
   private updateGearbox(dt: number, _throttle: number, _brake: number): void {
     const t = this.t;
     if (this.shiftTimer > 0) this.shiftTimer = Math.max(0, this.shiftTimer - dt);
     const ratio = this.gearRatio();
     const wheelRpm = (Math.abs(this.drivenOmega()) * 60) / (2 * Math.PI);
-    this.rpm = Math.max(t.idleRpm, wheelRpm * Math.abs(ratio) * t.finalDrive);
+    // the clutch (ENGINE): the engine revs toward a launch rpm set by the throttle while the wheels are too slow to
+    // hold it there, and follows the driven wheels once they turn it faster; in neutral it revs freely
+    const thr = Math.max(0, this.throttleInput);
+    const launch = t.idleRpm + thr * ((this.gear === 0 ? 0.95 : ENGINE.launchRpmNorm) * t.maxRpm - t.idleRpm);
+    this.clutchRpm = interpConstantTo(this.clutchRpm || t.idleRpm, launch, dt, launch > this.clutchRpm ? ENGINE.freeRiseRpmS : ENGINE.freeFallRpmS);
+    this.rpm = Math.max(t.idleRpm, this.clutchRpm, wheelRpm * Math.abs(ratio) * t.finalDrive);
+    this.sinceShift += dt;
+    const roadRpm = (g: number) => ((Math.abs(this.forwardSpeed) / t.wheelRadius) * 60 / (2 * Math.PI)) * t.gearRatios[g - 1] * t.finalDrive;
+    if (this.manualGears) {
+      // a request during a shift waits for it to finish (quick taps queue one shift)
+      const dir = this.shiftRequest;
+      if (dir === 0 || this.shiftTimer > 0) return;
+      this.shiftRequest = 0;
+      const crawling = Math.abs(this.forwardSpeedKmh) < 3;
+      let next = this.gear;
+      if (dir > 0) next = this.gear < 0 ? 1 : Math.min(this.gear + 1, t.gearRatios.length);
+      else if (this.gear > 1) next = roadRpm(this.gear - 1) <= t.maxRpm * 1.03 ? this.gear - 1 : this.gear; // no over-rev
+      else if (this.gear === 1 && crawling) next = -1;
+      if (next !== this.gear) {
+        this.gear = next;
+        this.shiftTimer = t.shiftTime;
+        this.sinceShift = 0;
+      }
+      return;
+    }
     // shift on road speed, not on the driven wheels: wheelspin must not upshift out of a slide
     // (UE core-13), and a downshift must not land above the upshift point (no hunting)
-    this.sinceShift += dt;
     if (this.gear > 0 && this.shiftTimer === 0 && this.wheelsInContact >= 2) {
-      const roadRpm = (g: number) => ((Math.abs(this.forwardSpeed) / t.wheelRadius) * 60 / (2 * Math.PI)) * t.gearRatios[g - 1] * t.finalDrive;
       const norm = roadRpm(this.gear) / t.maxRpm;
       if (norm > t.shiftUpRpmNorm && this.gear < t.gearRatios.length) {
         this.gear++;
@@ -708,7 +748,8 @@ export class Vehicle {
       // Chaos' per-wheel traction control (axle traction_control): the wheel gets what its tyre
       // passes on plus a margin that shrinks as the wheel's slip ratio grows past wheelTcSlip, and
       // turns into a deficit by twice that: wheelspin holds at a few tens of percent
-      if (d.axle.traction_control && driveT !== 0) {
+      // with the traction assist off the wheels may spin freely, and the engine with them
+      if (d.axle.traction_control && this.tractionAssist && driveT !== 0) {
         const kappa = Math.max(0, w.longSlipCms / 100) / vRef;
         const k0 = TYRE.wheelTcSlip;
         const excess = TYRE.wheelTcMargin * clamp(1 - (kappa - k0) / k0, -1, 1);

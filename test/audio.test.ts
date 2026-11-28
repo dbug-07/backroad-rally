@@ -169,44 +169,16 @@ describe('sound-side rpm', () => {
   });
 });
 
-describe('free revving', () => {
-  const settle = (car: string, inp: EngineInput) => {
-    const e = new EngineSound(mix.engine, spec(car), layersOf(car), rng(3));
-    run(e, 1.5, inp);
-    return e;
-  };
-
-  it('wheelspin on throttle sends the revs to the limiter', () => {
-    const e = settle('swift', input({ throttle: 1, simRpm: 4000, forwardKmh: 40, wheels: wheels(0, 900) }));
-    expect(e.freeBlend).toBeGreaterThan(0.95);
-    expect(e.limiter).toBe(true);
-    expect(e.rpm).toBeCloseTo(e.limitRpm, 0);
-  });
-
-  it('air time flares the revs; a lift in the air lets them drop', () => {
-    const e = settle('swift', input({ throttle: 1, simRpm: 5000, forwardKmh: 90, airTime: 0.5, wheels: wheels(0, 0, false) }));
-    expect(e.freeBlend).toBeGreaterThan(0.95);
-    expect(e.rpm).toBeGreaterThan(5000 * 1.12 + 1000);
-    run(e, 1, input({ throttle: 0, simRpm: 5000, forwardKmh: 90, airTime: 1.5, wheels: wheels(0, 0, false) }));
-    expect(e.rpm).toBeLessThan(e.idleSound * 1.3 + 600);
-  });
-
-  it('core-14: a sideways slide at speed is not wheelspin', () => {
-    // 350 cm/s sideways on the driven wheels: free at 30 km/h, held at 120 km/h (x0.3 = 105 < 200 start)
-    const slow = settle('swift', input({ throttle: 1, simRpm: 3000, forwardKmh: 30, wheels: wheels(550, 0) }));
-    const fast = settle('swift', input({ throttle: 1, simRpm: 6000, forwardKmh: 120, wheels: wheels(550, 0) }));
-    expect(slow.slip).toBeCloseTo(550, 0);
-    expect(slow.freeBlend).toBeGreaterThan(0.9);
-    expect(fast.slip).toBeCloseTo(550 * 0.3, 0);
-    expect(fast.freeBlend).toBeLessThan(0.01);
-    // wheelspin along the wheel always counts in full
-    const spin = settle('swift', input({ throttle: 1, simRpm: 6000, forwardKmh: 120, wheels: wheels(0, 550) }));
-    expect(spin.freeBlend).toBeGreaterThan(0.9);
-  });
-
-  it('launch: full throttle from a standstill flares to 0.8', () => {
-    const e = settle('swift', input({ throttle: 1, simRpm: 1500, forwardKmh: 2, gear: 1 }));
-    expect(e.freeBlend).toBeCloseTo(0.8, 1);
+describe('revs follow the sim', () => {
+  it('a sideways slide adds no revs of its own; the sim rpm (wheelspin, launch, air) drives the limiter', () => {
+    const slide = new EngineSound(mix.engine, spec('swift'), layersOf('swift'), rng(3));
+    run(slide, 1.5, input({ throttle: 1, simRpm: 3000, forwardKmh: 30, wheels: wheels(550, 0) }));
+    expect(slide.rpm).toBeCloseTo(3000 * 1.12, -1);
+    expect(slide.limiter).toBe(false);
+    const spin = new EngineSound(mix.engine, spec('swift'), layersOf('swift'), rng(3));
+    run(spin, 1.5, input({ throttle: 1, simRpm: 7500, forwardKmh: 40, wheels: wheels(0, 900) }));
+    expect(spin.limiter).toBe(true);
+    expect(spin.rpm).toBeCloseTo(spin.limitRpm, 0);
   });
 });
 

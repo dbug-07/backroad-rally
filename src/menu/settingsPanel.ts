@@ -83,6 +83,10 @@ export function settingsScreen(menu: MenuController, host: SettingsHost, onClose
       g.tractionAssist = !g.tractionAssist;
       host.applyGame();
     } });
+    opt({ text: 'gearbox', value: () => (g.manualGears ? 'manual' : 'auto'), onAdjust: () => {
+      g.manualGears = !g.manualGears;
+      host.applyGame();
+    } });
     item('sound  ›', () => go('sound'));
     opt({ text: 'speed units', value: () => (hud.units === 'mph' ? 'mph' : 'km/h'), onAdjust: () => {
       hud.units = hud.units === 'mph' ? 'kmh' : 'mph';

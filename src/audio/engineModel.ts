@@ -4,13 +4,12 @@
 //
 // Sound-side rpm: sim rpm x rev_scale (1.12), plus rev_lead_s x the rising rate, plus a downshift blip
 // (+rev_blip_rpm as a sine over rev_blip_s), smoothed (rpm_attack up, rpm_smooth down), capped at
-// max x rev_scale x rev_cap. Free revving: wheelspin on throttle, air time or a launch let the engine
-// run free toward the limiter (sideways slip counts only x0.3 from 50 to 100 km/h: core-14, "wheelspin
-// you can hear but isn't there"). Limiter: at max x rev_scale x limiter_norm with throttle >= 0.6 the
+// max x rev_scale x rev_cap. The sim's rpm carries the launch (the clutch), wheelspin and wheels spinning up in
+// the air (src/sim/vehicle.ts), so the sound follows it rather than inventing revs of its own. Limiter: at max x rev_scale x limiter_norm with throttle >= 0.6 the
 // ignition cuts limiter_hz times a second; each cut dips the revs and the volume over limiter_duty of
 // the cycle, with limiter_pop_chance of an exhaust pop. Layers: on-throttle loops x sqrt(load),
 // off-throttle loops (plus the idle on-loop) x sqrt(1 - load) x off_level, equal-power by ref rpm.
-import { carNum, clamp, crossfade, lerp, ramp, smooth, type EngineMixJson } from './mix';
+import { carNum, clamp, crossfade, lerp, smooth, type EngineMixJson } from './mix';
 
 export interface EngineLayerSpec {
   ref: number;
@@ -78,9 +77,6 @@ export class EngineSound {
   rpm01 = 0;
   /** Engine volume without the limiter dip (volume_min + volume_load x load + volume_rpm x rpm01). */
   volume = 0;
-  freeBlend = 0;
-  freeRpm = 0;
-  slip = 0;
   limiter = false;
   /** Limiter envelope of this frame (0..1) and its phase (cycles since the limiter engaged). */
   limiterEnv = 0;
@@ -155,32 +151,7 @@ export class EngineSound {
     const down = N('rpm_smooth', 25);
     this.smoothed = this.smoothed <= 0 ? raw : smooth(this.smoothed, raw, raw > this.smoothed ? N('rpm_attack', down) : down, dt);
 
-    // free revving: driven-wheel slip on throttle, air time, a launch
-    const kmh = Math.abs(inp.forwardKmh);
-    const latW = lerp(1, N('free_lateral_high_speed', 1), ramp(kmh, N('free_lateral_fade_start_kmh', 50), N('free_lateral_fade_full_kmh', 100)));
-    let slipSum = 0;
-    let driven = 0;
-    for (const w of inp.wheels) {
-      if (!w.driven) continue;
-      driven++;
-      if (w.inContact) slipSum += Math.abs(w.latSlipCms) * latW + Math.max(0, w.longSlipCms);
-    }
-    this.slip = driven ? slipSum / driven : 0;
-    const slipF = ramp(this.slip, N('free_slip_start_cms', 250), N('free_slip_full_cms', 900))
-      * ramp(throttle, N('free_throttle_min', 0.35), N('free_throttle_full', 0.8));
-    const airF = ramp(inp.airTime, N('free_air_start_s', 0.08), N('free_air_full_s', 0.22));
-    const launchF = N('free_launch_level', 0) * ramp(throttle, 0.5, 0.9)
-      * (1 - ramp(kmh, N('free_launch_full_kmh', 6), N('free_launch_end_kmh', 22)));
-    const want = Math.max(slipF, airF, inp.gear >= 1 ? launchF : 0) * (inp.gear !== 0 ? 1 : 0);
-    this.freeBlend = smooth(this.freeBlend, want, want > this.freeBlend ? N('free_blend_attack', 14) : N('free_blend_release', 4), dt);
-    if (this.freeBlend < 0.01) {
-      this.freeRpm = this.smoothed; // in step with the loaded engine until it lets go
-    } else {
-      const target = lerp(this.idleSound * 1.3, this.limitRpm * 1.03, throttle);
-      const step = (target > this.freeRpm ? N('free_rise_rpm_s', 14000) : N('free_fall_rpm_s', 8000)) * dt;
-      this.freeRpm = Math.abs(target - this.freeRpm) <= step ? target : this.freeRpm + Math.sign(target - this.freeRpm) * step;
-    }
-    let rpm = lerp(this.smoothed, Math.max(this.freeRpm, this.idleSound), clamp(this.freeBlend, 0, 1));
+    let rpm = this.smoothed;
 
     // the limiter (hysteresis: it lets go 3% lower than it engages)
     this.popCooldown = Math.max(0, this.popCooldown - dt);

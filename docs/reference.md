@@ -211,6 +211,7 @@ The settings screen is in the title menu and in the pause menu
 | | stability assist | off–100% in steps of 25 (100%) |
 | | counter-steer assist | off–100% in steps of 25 (100%) |
 | | traction assist | on / off (on) |
+| | gearbox | auto / manual (auto) |
 | | speed units | km/h / mph |
 | | speed display | number / dial |
 | | stage progress | map / line (map) |
@@ -244,7 +245,7 @@ section:
 | Key | Contents |
 |---|---|
 | `backroad-rally.hud` | `v`, units, speed display, stage progress, HUD size, the debug panel |
-| `backroad-rally.game` | camera, field of view, stability, counter-steer, traction assist, ghost, rival ghosts |
+| `backroad-rally.game` | camera, field of view, stability, counter-steer, traction assist, gearbox, ghost, rival ghosts |
 | `backroad-rally.display` | quality, frame-rate limit, render resolution, draw distance |
 | `backroad-rally.audio` | master, mute, the volume of each group |
 | `backroad-rally.run` | the last selections: stage, direction, time of day, weather, car, livery |
@@ -454,6 +455,7 @@ the terrain, its props and plants, the instance table and the road.
 | R | Recover (+5 s) |
 | Esc | Pause menu |
 | T | Traction assist on or off |
+| E / Q | Shift up / down. With the automatic gearbox, a shift key changes it to manual. |
 | C | Camera |
 | L | Livery |
 | Enter | Restart |
@@ -476,6 +478,7 @@ A gamepad also works:
 | Triggers | Throttle and brake |
 | Left stick | Steer |
 | L1 | Handbrake |
+| B / A | Shift up / down |
 | Y | Recover |
 | X | Camera |
 | Start | Pause menu |
@@ -588,9 +591,8 @@ every stage has 15 looks. The values are in `public/data/weather.json`. The code
 | Snow | × 0.45 | × 0.69 | × 0.65 | × 0.64 | × 0.60 |
 
 - The weather grip multiplies the clear-weather friction of the surface under each wheel.
-- The handbrake turns the car more: the handbrake yaw help is × 1.8 in rain and × 2.6 in
-  snow. In snow, the rear grip with the handbrake on is × 0.85. The countersteer help is
-  × 1.1 in rain and × 1.15 in snow.
+- In snow, the rear grip with the handbrake on is × 0.85. The countersteer help is × 1.1
+  in rain and × 1.15 in snow.
 - **Ice.** In snow, the tarmac has ice patches: 2.5 for each km, 14–30 m long, with grip
   0.30. The ends blend over 3 m. They are not in the first and last 150 m, in a ford or
   on a bridge. The original's random stream places them, so each stage has the same
@@ -967,9 +969,10 @@ one slider for each group, kept in the browser. **.** and **,** skip the music.
 The audio code is in `src/audio/` and uses Web Audio.
 
 - **Engine.** Each car has loops at different revs, for on-throttle and off-throttle.
-  They crossfade at equal power by a "sound rpm". The sound rpm is higher than the
-  simulation's, with a lead, a blip on a downshift, and free revs during wheelspin and
-  in the air.
+  They crossfade at equal power by a "sound rpm". The sound rpm follows the simulation's
+  rpm, with a lead and a blip on a downshift. The simulation's rpm includes the clutch at
+  a launch, wheelspin and wheels that spin up in the air, so the sound adds no revs of its
+  own. The limiter sounds when the simulation's engine is at its limiter.
 - **Rev limiter.** Its cuts are scheduled on the audio clock.
 - **Tyres.** The roll and skid sounds follow the surface under each wheel.
 - **Stage sounds.** The stage adds the ambience (the stage's own by day, one night
@@ -1034,6 +1037,12 @@ handbrake turns, hairpins, power slides, light steering at high speed and lane c
 `npx tsx tools/test/probe.ts <car> <throttle> <steer> <seconds>` prints the state of the
 car for a fixed input.
 
+`npx tsx tools/test/feel.ts [--cars swift,kaze] [--surfaces gravel] [--tests hb,drift,steer,launch] [--ta 0]`
+measures what a player feels: the rotation and the speed after a short and a long
+handbrake pull, a drift held with the throttle and different steer, a full keyboard lock
+at 70 and 110 km/h, and the engine rpm and wheelspin in a launch. Run it before and after
+a change to the handling.
+
 ### The pedals and the traction assists
 
 The pedals work like the vehicle physics of the original:
@@ -1045,6 +1054,33 @@ The pedals work like the vehicle physics of the original:
 Traction control and the power-slide assist react to wheelspin only when the drive is
 more than the tyre can transmit. They do not react to the small slip that a tyre always
 has while it pulls.
+
+### Engine, handbrake and drift
+
+These parts are not in the original game. Their values are in `cars_tuning.json`
+(`defaults.arcade` and `src/sim/tuning.ts` `ARCADE_DEFAULTS`).
+
+- **Clutch.** Below the speed where the engine turns at 55% of its maximum rpm, the
+  clutch slips. The engine revs toward a launch rpm that the throttle sets, so a launch
+  revs and does not bog at idle (`src/sim/vehicle.ts` `ENGINE`).
+- **Wheelspin.** With the traction assist on, each driven wheel gets only the drive
+  that its tyre can transmit, plus a margin. With the traction assist off, the wheels can
+  spin freely, and the engine revs with them to the limiter.
+- **Manual gearbox.** The car stays in its gear at the limiter. A downshift that puts
+  the engine more than 3% over its maximum rpm does not occur. From first gear at a
+  standstill, a downshift selects reverse. A shift asked for during a shift occurs after
+  it. The robot driver always uses the automatic gearbox.
+- **Handbrake.** The handbrake turns the car toward a yaw rate that the steer sets
+  (`handbrake_yaw_rate_dps` at full lock, less at low and high speed). Thus a short
+  pull makes a small turn and a long pull a large turn, and the car does not spin away.
+- **Drift assist.** When the slip angle is more than 15° with the throttle on, or 10°
+  after the handbrake, the assist holds the slide (`src/sim/arcade.ts` `updateDrift`).
+  The throttle sets the angle that it holds (6° with no throttle, 25° with full
+  throttle). Steer into the turn for up to 22° more. Counter-steer or lift to make the
+  car straight. On the throttle, the rear grip goes down to × 0.75 and a small push
+  along the travel keeps the speed. The stability assist is off while the drift assist
+  holds the slide. If the car swings through straight to the other side, the drift
+  assist stays off for 0.8 s, unless you pull the handbrake.
 
 ## Asset conversion
 

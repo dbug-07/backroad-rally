@@ -2,6 +2,10 @@
 // handbrake -> power slide + traction control -> steering assists -> wheel friction -> arcade forces
 // (yaw helpers, stability / ESC, handbrake catch, rolling drag, air levelling) -> auto recover and
 // the last good pose. All yaw terms are yaw accelerations (deg/s^2, + = right).
+//
+// Two layers are this fork's, not the original's: the handbrake turns the car toward a yaw rate set by the steer
+// (handbrake_yaw_rate_dps), so a short pull is a small turn and a long one a big one, and the drift assist holds a
+// slide at a slip angle the throttle and the steer choose, in place of the stability assist that straightened it.
 import { Vector3 } from 'three';
 import { clamp, interpConstantTo, lerp, ramp, type ArcadeLayer, type Vehicle } from './vehicle';
 
@@ -18,6 +22,7 @@ export interface GoodPose {
 export type ResetFinder = (v: Vehicle) => { position: Vector3; yawDeg: number } | null;
 
 export class Arcade implements ArcadeLayer {
+  private tmpDir = new Vector3();
   stabilityAssist: number;
   countersteerAssist: number;
   autoRecover = true;
@@ -29,6 +34,14 @@ export class Arcade implements ArcadeLayer {
   handbrakeSinceRelease = 10;
   hbStabilityScale = 1;
   hbCountersteerScale = 1;
+  // drift assist: 0..1 (the setting), how engaged it is, and the smoothed slip rate (deg/s)
+  driftAssist = 1;
+  drift = 0;
+  private prevSlip = 0;
+  private slipRate = 0;
+  /** Side of the slide the assist holds (+1 left, -1 right), and how long it stays off after the car swings past straight. */
+  private driftSide = 0;
+  private driftLockout = 0;
   // power slide + traction control (core-13 / 14)
   private rearSpinSmoothed = 0;
   private frontSpinSmoothed = 0;
@@ -58,6 +71,36 @@ export class Arcade implements ArcadeLayer {
     this.time += dt;
     this.updateHandbrake(v, dt);
     this.updatePowerSlide(v, dt);
+    this.updateDrift(v, dt);
+  }
+
+  /**
+   * The drift assist engages on a slide past drift_enter_deg with the throttle on or just after the handbrake, and
+   * lets go below drift_exit_deg, under drift_min_kmh or once the car has spun. A slide that swings through straight
+   * to the other side (counter-steer held too long) is the stability assist's to catch: the drift assist stays off
+   * for a moment unless the handbrake asks for the new slide.
+   */
+  private updateDrift(v: Vehicle, dt: number): void {
+    const A = v.a;
+    const slip = v.bodySlipDeg;
+    const abs = Math.abs(slip);
+    const raw = dt > 0 ? (slip - this.prevSlip) / dt : 0;
+    this.prevSlip = slip;
+    this.slipRate += (raw - this.slipRate) * Math.min(1, dt / 0.05);
+    const ok = this.driftAssist > 0 && v.wheelsInContact >= 3 && v.forwardSpeed > 0 && v.speedKmh > A.drift_min_kmh && abs < 110;
+    const side = Math.sign(slip);
+    if (this.drift > 0 && side !== 0 && side !== this.driftSide) {
+      this.drift = 0;
+      this.driftLockout = 0.8;
+    }
+    this.driftLockout = v.input.handbrake ? 0 : Math.max(0, this.driftLockout - dt);
+    // the handbrake asks for a slide, so a smaller one starts the assist than a throttle slide does
+    const hb = v.input.handbrake || this.handbrakeSinceRelease < 1;
+    const enter = hb ? A.drift_enter_deg * 0.66 : A.drift_enter_deg;
+    const trigger = (v.input.throttle > 0.2 || hb) && this.driftLockout === 0;
+    const want = ok && ((abs > enter && trigger) || (this.drift > 0 && abs > A.drift_exit_deg)) ? 1 : 0;
+    if (want && this.drift === 0) this.driftSide = side;
+    this.drift = interpConstantTo(this.drift, want, dt, 1 / Math.max(0.01, want > this.drift ? A.drift_in_s : A.drift_out_s));
   }
 
   private updateHandbrake(v: Vehicle, dt: number): void {
@@ -203,7 +246,8 @@ export class Arcade implements ArcadeLayer {
     if (i < 2) return lerp(1, A.power_front_grip, v.powerUnder);
     const hb = lerp(1, A.handbrake_rear_grip, v.handbrakeEngage);
     const pw = Math.max(0.2, lerp(1, A.power_rear_grip, v.powerStrength));
-    return hb * pw;
+    const dr = lerp(1, A.drift_rear_grip, this.drift * this.driftAssist * ramp(v.input.throttle, 0.15, 0.85));
+    return hb * pw * dr;
   }
 
   // ---------------------------------------------------------------- forces
@@ -215,11 +259,13 @@ export class Arcade implements ArcadeLayer {
     if (grounded) {
       v.body.setAngularDamping(A.ground_angular_damping);
       let yaw = 0;
-      // steering yaw helper: rotation in hairpins without needing huge grip
+      const dw = this.drift * this.driftAssist;
+      // steering yaw helper: rotation in hairpins without needing huge grip (in a drift the drift assist turns the
+      // car, and the helper would only fight the counter-steer the assist puts on the front wheels)
       if (Math.abs(fwdCms) > 100) {
         const rise = clamp(kmh / Math.max(1, A.steer_yaw_peak_kmh), 0, 1);
         const fade = lerp(1, A.steer_yaw_high_speed_scale, ramp(kmh, A.steer_yaw_peak_kmh, A.steer_yaw_fade_kmh));
-        yaw += v.appliedSteer * A.steer_yaw_accel * rise * fade * Math.sign(fwdCms);
+        yaw += v.appliedSteer * A.steer_yaw_accel * rise * fade * Math.sign(fwdCms) * (1 - dw);
       }
       if (v.powerStrength > 0 && A.power_yaw_accel !== 0) {
         let dir = clamp(v.smoothedSteer / Math.max(0.01, A.power_steer_full), -1, 1);
@@ -230,10 +276,37 @@ export class Arcade implements ArcadeLayer {
         const rise = ramp(kmh, A.handbrake_min_kmh, A.handbrake_yaw_full_kmh);
         const fade = lerp(1, A.handbrake_yaw_high_speed_scale, ramp(kmh, A.handbrake_yaw_full_kmh, A.handbrake_yaw_fade_kmh));
         // signed by the gear, not the speed: past 90 deg of slip the car travels backwards
-        yaw += v.smoothedSteer * A.handbrake_yaw_accel * rise * fade * v.handbrakeEngage * (v.gear < 0 ? -1 : 1);
+        const sign = v.gear < 0 ? -1 : 1;
+        if (A.handbrake_yaw_rate_dps > 0) {
+          // toward a yaw rate set by the steer: rotation grows with the time the handbrake is held, never runs away
+          const target = v.smoothedSteer * A.handbrake_yaw_rate_dps * rise * fade * sign;
+          if (Math.abs(v.smoothedSteer) > 0.05) {
+            yaw += clamp(A.handbrake_yaw_gain * (target - v.yawRateDeg), -A.handbrake_yaw_max_accel, A.handbrake_yaw_max_accel) * v.handbrakeEngage;
+          }
+        } else {
+          yaw += v.smoothedSteer * A.handbrake_yaw_accel * rise * fade * v.handbrakeEngage * sign;
+        }
       }
-      // stability assist: damp yaw that grows the slide, pull the nose back past the max slip angle
-      const stab = this.stabilityAssist * this.hbStabilityScale * this.pwStabilityScale;
+      // drift assist: steer the slip angle toward the one the throttle and the steer ask for (left slide: slip > 0,
+      // steering into it is steer < 0); more throttle or steer into the turn holds more angle, counter-steer or a lift
+      // straightens the car; a little drive along the travel keeps the slide from scrubbing all the speed
+      if (dw > 0) {
+        const sgn = Math.sign(v.bodySlipDeg) || 1;
+        const into = clamp(-v.smoothedSteer * sgn, -1, 1);
+        const thrW = ramp(v.input.throttle, 0.15, 0.85);
+        const base = lerp(A.drift_lift_deg, A.drift_hold_deg, thrW);
+        const target = Math.min(A.drift_max_deg, into >= 0 ? base + into * A.drift_into_deg : base * (1 + into));
+        const err = target - Math.abs(v.bodySlipDeg);
+        const acc = clamp(A.drift_kp * err - A.drift_kd * this.slipRate * sgn, -A.drift_max_yaw_accel, A.drift_max_yaw_accel);
+        yaw += -sgn * acc * dw;
+        if (A.drift_drive_accel > 0 && v.velocity.lengthSq() > 1) {
+          const k = A.drift_drive_accel * thrW * dw * ramp(Math.abs(v.bodySlipDeg), 8, 25);
+          v.addAccel(this.tmpDir.copy(v.velocity).normalize().multiplyScalar(k), dt);
+        }
+      }
+      // stability assist: damp yaw that grows the slide, pull the nose back past the max slip angle (not while the
+      // drift assist holds the slide)
+      const stab = this.stabilityAssist * this.hbStabilityScale * this.pwStabilityScale * (1 - dw);
       const before = yaw;
       if (stab > 0 && fwdCms > 500) {
         const absSlip = Math.abs(v.bodySlipDeg);
@@ -264,7 +337,7 @@ export class Arcade implements ArcadeLayer {
       if (A.handbrake_catch_damping > 0 && this.handbrakeSinceRelease > 0 && this.handbrakeSinceRelease < A.handbrake_catch_s
         && kmh > 3 && v.yawRateDeg * v.bodySlipDeg < 0) {
         const fade = 1 - this.handbrakeSinceRelease / Math.max(0.01, A.handbrake_catch_s);
-        yaw += -A.handbrake_catch_damping * fade * v.yawRateDeg;
+        yaw += -A.handbrake_catch_damping * fade * v.yawRateDeg * (1 - dw);
       }
       if (Math.abs(yaw) > 1e-6) v.addYawAccel(yaw, dt);
 

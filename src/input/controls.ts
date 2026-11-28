@@ -8,12 +8,13 @@
 // | recover           | R               | Y                          |
 // | camera            | C               | X                          |
 // | pause             | Esc             | Start                      |
+// | shift up / down   | E / Q           | B / A                      |
 import type { DriverInput } from '../sim/vehicle';
 
 const DEADZONE = 0.08;
 const PAD = { a: 0, b: 1, x: 2, y: 3, l1: 4, r1: 5, l2: 6, r2: 7, back: 8, start: 9 };
 
-export type Action = 'camera' | 'recover' | 'pause' | 'livery' | 'assist';
+export type Action = 'camera' | 'recover' | 'pause' | 'livery' | 'assist' | 'shiftUp' | 'shiftDown';
 
 export class Controls {
   private down = new Set<string>();
@@ -67,7 +68,7 @@ export class Controls {
       if (active) this.device = 'pad';
       if (this.device === 'pad') input = padInput;
       // edge-triggered buttons
-      for (const [btn, action] of [[PAD.x, 'camera'], [PAD.y, 'recover'], [PAD.start, 'pause'], [PAD.back, 'livery']] as const) {
+      for (const [btn, action] of [[PAD.x, 'camera'], [PAD.y, 'recover'], [PAD.start, 'pause'], [PAD.back, 'livery'], [PAD.b, 'shiftUp'], [PAD.a, 'shiftDown']] as const) {
         const now = pressed(btn);
         if (now && !this.padPrev[btn]) {
           this.pressed.add(action);
@@ -95,4 +96,6 @@ const KEY_ACTIONS: Record<string, Action> = {
   Escape: 'pause',
   KeyL: 'livery',
   KeyT: 'assist',
+  KeyE: 'shiftUp',
+  KeyQ: 'shiftDown',
 };

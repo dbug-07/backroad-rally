@@ -38,6 +38,15 @@ export const ARCADE_DEFAULTS = {
   handbrake_yaw_fade_kmh: 110, handbrake_yaw_high_speed_scale: 0.5, handbrake_grip_in_s: 0.06, handbrake_grip_out_s: 0.12,
   handbrake_stability_scale: 0, handbrake_stability_return_s: 0.8, handbrake_countersteer_scale: 0,
   handbrake_countersteer_return_s: 0.35, handbrake_catch_damping: 3, handbrake_catch_s: 0.6,
+  // the handbrake turns the car at a yaw rate set by the steer (deg/s at full lock), reached with this gain (1/s)
+  // and capped at this yaw acceleration (deg/s^2); 0 = the original's open-loop handbrake_yaw_accel
+  handbrake_yaw_rate_dps: 0, handbrake_yaw_gain: 7, handbrake_yaw_max_accel: 280,
+  // drift assist (src/sim/arcade.ts updateDrift): holds a slide at a slip angle set by the throttle and the steer
+  drift_min_kmh: 20, drift_enter_deg: 10, drift_exit_deg: 4, drift_in_s: 0.1, drift_out_s: 0.3,
+  drift_lift_deg: 6, drift_hold_deg: 25, drift_into_deg: 22, drift_max_deg: 55,
+  drift_kp: 10, drift_kd: 5, drift_max_yaw_accel: 300, drift_drive_accel: 0,
+  // rear grip in a drift on full throttle (the wheelspin that keeps a real drift going); it comes back on a lift
+  drift_rear_grip: 1,
   power_slip_start_cms: 150, power_slip_full_cms: 500, power_throttle_start: 0.5, power_throttle_full: 0.9,
   power_steer_start: 0.05, power_steer_full: 0.25, power_body_slip_start_deg: 3, power_body_slip_full_deg: 10,
   power_min_kmh: 12, power_full_kmh: 30, power_fade_kmh: 130, power_high_speed_scale: 0.5,

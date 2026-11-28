@@ -197,7 +197,7 @@ export async function startAudio(o: AudioOpts): Promise<AudioHandle | null> {
     handle.rec = await startRecorder(sys, () => ({
       t: sys.ctx.currentTime, kmh: v.forwardSpeedKmh, throttle: v.input.throttle, gear: v.gear, simRpm: v.rpm,
       rpm: car.engine.rpm, rpmDip: car.engine.rpmDipped, limiter: car.engine.limiter, cuts: car.engine.limiterCuts, pops: car.engine.limiterPops,
-      free: car.engine.freeBlend, load: car.engine.load, duck: stage.music.duckDb, phase: o.level.run?.phase ?? '', air: v.airTime,
+      load: car.engine.load, duck: stage.music.duckDb, phase: o.level.run?.phase ?? '', air: v.airTime,
       music: stage.music.title, events: log.splice(0).join(' '),
       musicTrack: (() => {
         const m = stage.music.trackLoudness;
