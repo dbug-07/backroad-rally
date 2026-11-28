@@ -92,6 +92,10 @@ export function settingsScreen(menu: MenuController, host: SettingsHost, onClose
       hud.speedo = hud.speedo === 'dial' ? 'number' : 'dial';
       host.applyHud();
     } });
+    opt({ text: 'stage progress', value: () => hud.progress, onAdjust: () => {
+      hud.progress = hud.progress === 'map' ? 'line' : 'map';
+      host.applyHud();
+    } });
     opt({ text: 'hud size', value: () => `${hud.size}%`, onAdjust: (dir) => {
       hud.size = step(hud.size, dir, 10, 80, 130);
       host.applyHud();

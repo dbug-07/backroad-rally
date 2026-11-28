@@ -133,6 +133,8 @@ export class BestGhost {
   private meshCar = '';
   /** HUD: this run minus the ghost at the same progress (s); null = none to show. */
   delta: number | null = null;
+  /** On the stage this frame (the stage map shows it, also while it fades near the player). */
+  private onStage = false;
   private deltaValid = false;
   private deltaTimer = 0;
   enabled = true;
@@ -242,9 +244,11 @@ export class BestGhost {
     if (!m) return;
     if (!show || !this.track || !sampleTrack(this.track, this.hz, T, this.s, qbuf)) {
       m.visible = false;
+      this.onStage = false;
       return;
     }
     place(this.s, this.p, this.q);
+    this.onStage = T <= this.time;
     let a = this.cfg.opacity;
     a *= smoothstep(this.cfg.near_player_cm[0] / 100, this.cfg.near_player_cm[1] / 100, this.p.distanceTo(player));
     a *= smoothstep(this.cfg.near_camera_cm[0] / 100, this.cfg.near_camera_cm[1] / 100, this.p.distanceTo(camera));
@@ -253,6 +257,11 @@ export class BestGhost {
     m.userData.ghostOpacity = a;
     m.position.copy(this.p);
     m.quaternion.copy(this.q);
+  }
+
+  /** The ghost's position for the stage map (three x, z), or null. */
+  mapDot(): { x: number; z: number } | null {
+    return this.onStage ? this.p : null;
   }
 }
 
@@ -372,6 +381,8 @@ export interface RivalRun extends RivalPick {
   mesh: THREE.Mesh | null;
   pos: THREE.Vector3;
   shown: boolean;
+  /** On the stage (started, not finished or retired): the stage map shows it. */
+  onMap: boolean;
   labelAlpha: number;
 }
 
@@ -538,7 +549,7 @@ export class RivalGhosts {
       const livery = Math.floor((p.driver - 1) / cars.length) % Math.max(1, plain.length);
       const tint = cfg.tints[(p.driver - 1) % cfg.tints.length] ?? '#F0A23A';
       const r: RivalRun = {
-        ...p, car: car.id, livery, tint, ...buildWarp(line, cfg, p, slots[k], picks.length), mesh: null, pos: new THREE.Vector3(), shown: false, labelAlpha: 0,
+        ...p, car: car.id, livery, tint, ...buildWarp(line, cfg, p, slots[k], picks.length), mesh: null, pos: new THREE.Vector3(), shown: false, onMap: false, labelAlpha: 0,
       };
       const same = this.rivals.find((o) => o.mesh && o.driver === r.driver && o.car === r.car && o.livery === r.livery && ![...reuse.values()].includes(o));
       if (same) reuse.set(r, same);
@@ -570,6 +581,11 @@ export class RivalGhosts {
     this.scene.remove(r.mesh);
     r.mesh.geometry.dispose();
     r.mesh = null;
+  }
+
+  /** The rivals' positions for the stage map (three x, z) in their label colours, null for one not on the stage. */
+  mapDots(): ({ x: number; z: number; color: string } | null)[] {
+    return this.rivals.map((r) => (r.onMap ? { x: r.pos.x, z: r.pos.z, color: r.tint } : null));
   }
 
   /** A run starts: the position resets. */
@@ -613,6 +629,7 @@ export class RivalGhosts {
       r.labelAlpha = 0;
     };
     const refT = refTimeAt(r, T, line.hz);
+    r.onMap = false;
     if (!show || !m || !sampleTrack(line.s, line.hz, refT, this.s, qbuf)) return hide();
     const f = Math.min(Math.max(refT * line.hz, 0), line.s.length - 1);
     const i = Math.min(Math.floor(f), line.s.length - 2);
@@ -631,6 +648,7 @@ export class RivalGhosts {
     alpha *= smoothstep(cfg.near_camera_cm[0] / 100, cfg.near_camera_cm[1] / 100, cd);
     alpha *= 1 - smoothstep(cfg.max_distance_m * 0.8, cfg.max_distance_m, cd);
     const end = r.dnf ? r.retireTau : r.time;
+    r.onMap = T <= end;
     alpha *= r.dnf ? 1 - Math.min(Math.max((T - end) / cfg.dnf_fade_s, 0), 1) : 1 - smoothstep(end + cfg.finish_fade_s[0], end + cfg.finish_fade_s[1], T);
     if (alpha < 0.02) return hide();
     m.visible = true;

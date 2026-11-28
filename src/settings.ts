@@ -43,17 +43,20 @@ const clamp = (n: number, lo: number, hi: number) => Math.min(Math.max(n, lo), h
 
 export type SpeedUnits = 'kmh' | 'mph';
 export type Speedo = 'number' | 'dial';
+/** Stage progress on the HUD: the stage map or the original's progress line. */
+export type ProgressView = 'map' | 'line';
 
 export interface HudSettings {
   units: SpeedUnits;
   speedo: Speedo;
+  progress: ProgressView;
   /** HUD size, 80..130 (%), on top of hud.json's own scale. */
   size: number;
   /** The debug frame-time panel (top left; F3). Off for players. */
   debug: boolean;
 }
 
-export const HUD_DEFAULTS: HudSettings = { units: 'kmh', speedo: 'number', size: 100, debug: false };
+export const HUD_DEFAULTS: HudSettings = { units: 'kmh', speedo: 'number', progress: 'map', size: 100, debug: false };
 /** Section version: 2 = the debug panel defaults off (v1 saved debug: true with every U or I press). */
 const HUD_VERSION = 2;
 
@@ -66,6 +69,7 @@ export function loadHudSettings(params?: URLSearchParams): HudSettings {
   if (stored) {
     if (stored.units === 'kmh' || stored.units === 'mph') s.units = stored.units;
     if (stored.speedo === 'number' || stored.speedo === 'dial') s.speedo = stored.speedo;
+    if (stored.progress === 'map' || stored.progress === 'line') s.progress = stored.progress;
     if (isNum(stored.size)) s.size = clampSize(stored.size);
     // a v1 section carries the old default (on): only a v2 choice counts
     if (typeof stored.debug === 'boolean' && (stored.v ?? 1) >= HUD_VERSION) s.debug = stored.debug;
@@ -75,6 +79,8 @@ export function loadHudSettings(params?: URLSearchParams): HudSettings {
     if (u === 'kmh' || u === 'mph') s.units = u;
     const sp = params.get('speedo');
     if (sp === 'number' || sp === 'dial') s.speedo = sp;
+    const pr = params.get('progress');
+    if (pr === 'map' || pr === 'line') s.progress = pr;
     const h = Number(params.get('hud'));
     if (params.has('hud') && h > 0 && Number.isFinite(h)) s.size = clampSize(h); // ?hud=0 hides the overlays instead
   }
@@ -82,7 +88,7 @@ export function loadHudSettings(params?: URLSearchParams): HudSettings {
 }
 
 export function saveHudSettings(s: HudSettings): void {
-  writeSection('hud', { v: HUD_VERSION, units: s.units, speedo: s.speedo, size: s.size, debug: s.debug });
+  writeSection('hud', { v: HUD_VERSION, units: s.units, speedo: s.speedo, progress: s.progress, size: s.size, debug: s.debug });
 }
 
 // ------------------------------------------------------------------ game

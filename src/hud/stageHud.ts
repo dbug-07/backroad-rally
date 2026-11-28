@@ -4,7 +4,8 @@
 //   top right     timer (stage time, tabular digits in a fixed-width panel), then stacked under it the
 //                 live position and ghost delta (slots for slice 10, hidden until fed), the +5.0 s
 //                 penalty pop, "penalties +x s" and the best time (slice 10)
-//   left          the vertical stage progress line, start at the bottom, the car's marker on it
+//   left          the stage map (src/hud/miniMap.ts, fed by the stage page), or the original's vertical progress
+//                 line, start at the bottom, the car's marker on it (setting "stage progress")
 //   bottom left   damage warning lights, 2 x 3 (front, rear, engine / left, right, suspension):
 //                 off, flashing yellow (minor), yellow, flashing red (major), red (broken)
 //   bottom centre the gear gate, an H pattern with the current gear lit (r red)
@@ -232,6 +233,7 @@ export class StageHud {
     this.speedUnits.textContent = s.units === 'mph' ? 'mph' : 'km/h';
     this.speedNum.style.display = s.speedo === 'dial' ? 'none' : '';
     this.dialBox.style.display = s.speedo === 'dial' ? '' : 'none';
+    this.root.classList.toggle('map-on', s.progress === 'map');
     this.dialKey = ''; // rebuild the dial's ticks for the units
     this.resize();
   }

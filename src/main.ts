@@ -9,6 +9,7 @@ import { ChaseCamera } from './camera/chaseCamera';
 import { Controls } from './input/controls';
 import { FrameHud } from './hud/frameHud';
 import { StageHud, type HudInfo, type HudJson } from './hud/stageHud';
+import { MiniMap } from './hud/miniMap';
 import {
   loadDisplaySettings, loadGameSettings, loadHudSettings, loadRunSettings, loadVolumes, saveDisplaySettings, saveGameSettings, saveHudSettings,
   saveRunSettings, saveVolumes, type HudSettings,
@@ -569,6 +570,10 @@ async function runStage(play: PlaySetup | null) {
   bestGhost?.beginRun();
   rivals?.beginRun();
   // --- /ghosts ---
+  // the stage map (src/hud/miniMap.ts): the player, the ghost of the best run and the rival ghosts on the stage outline
+  const miniMap = tracker && level.hud
+    ? new MiniMap(level.hud.root, tracker.road, tracker.startS, tracker.finishS, { ink: '#27272b', accent: '#ef6145', ghost: hudJson.ghost.color })
+    : null;
   // the shaders build next, a second or more with the main thread busy: the indicator says so first
   menus.setBusy(GETTING_READY);
   await nextPaint();
@@ -805,6 +810,7 @@ async function runStage(play: PlaySetup | null) {
       const pm = progressM();
       bestGhost?.frame(dt, run, sim.renderPos, chase.camera.position, pm);
       rivals?.frame(dt, run, run.total, pm, sim.renderPos, chase.camera.position);
+      miniMap?.update(tracker?.progress ?? 0, sim.renderPos, bestGhost?.mapDot() ?? null, rivals?.mapDots() ?? []);
       if (level.hud) {
         const b = timeKey ? save?.best[timeKey]?.time ?? 0 : 0;
         level.hud.feed = {

@@ -213,6 +213,7 @@ The settings screen is in the title menu and in the pause menu
 | | traction assist | on / off (on) |
 | | speed units | km/h / mph |
 | | speed display | number / dial |
+| | stage progress | map / line (map) |
 | | hud size | 80–130% (100%) |
 | | ghost of best run | on / off (on). It applies at once. |
 | | rival ghosts | off / 3 / all (3). Quick stage and time attack race 3 or all nine rivals. The career races all of them unless the setting is off. It applies at the next start. |
@@ -242,7 +243,7 @@ section:
 
 | Key | Contents |
 |---|---|
-| `backroad-rally.hud` | `v`, units, speed display, HUD size, the debug panel |
+| `backroad-rally.hud` | `v`, units, speed display, stage progress, HUD size, the debug panel |
 | `backroad-rally.game` | camera, field of view, stability, counter-steer, traction assist, ghost, rival ghosts |
 | `backroad-rally.display` | quality, frame-rate limit, render resolution, draw distance |
 | `backroad-rally.audio` | master, mute, the volume of each group |
@@ -510,7 +511,7 @@ Add the options to the page address, for example `?car=pip&cond=night`.
 | `?seamtest` | For development: the background is magenta, and each pixel with nothing drawn on it is pure magenta after the post-processing. `tools/check/seam.mjs` counts these pixels. |
 | `?damage=0\|0.5\|1` | Damage level: 1 is full (the default), 0.5 is half, 0 is off. With 0, hits still make sparks and sound. |
 | `?startdamage=0.8` | For development: start the first run with damage (smoke from 0.35, fire from 0.7) |
-| `?units=kmh\|mph`, `?speedo=number\|dial`, `?hud=80..130` | HUD speed units, speed display and HUD size (%) for this visit. The game does not save them. |
+| `?units=kmh\|mph`, `?speedo=number\|dial`, `?progress=map\|line`, `?hud=80..130` | HUD speed units, speed display, stage progress and HUD size (%) for this visit. The game does not save them. |
 | `?hud=0` | Hide all overlays (for screenshots) |
 | `?fx=0` | No effects (to measure their cost) |
 | `?crowd=0` | No spectators (to measure their cost) |
@@ -938,7 +939,7 @@ shortest side of the window and by the HUD size setting.
 | Position | Contents |
 |---|---|
 | Top right | The stage time, in a panel of fixed width (tabular digits, so the width never changes). Under it: the live position against the rival ghosts ("p3 / 10"), the ghost delta, a +5.0 s pop for each penalty, the penalties until now, and the best time (quick stage and time attack) |
-| Left | The stage progress: the start at the bottom, the finish at the top |
+| Left | The stage progress. **map** (the default): the stage road seen from above, turned so that the start is at the bottom and the finish at the top. The driven part is dark. Dots show your car (red), the ghost of your best run (blue) and the rival ghosts (in the colours of their name labels) until they finish (`src/hud/miniMap.ts`). **line**: the original's vertical progress line. |
 | Bottom left | Six damage warning lights (front, rear, engine; left, right, suspension). Off, flashing yellow for a scratch, yellow for damage, flashing red for major damage, red when broken. All red when the car is wrecked. `?damage=0` hides them. |
 | Bottom centre | The gear gate: an H pattern with the current gear lit. Reverse is red. |
 | Bottom right | The speed, as a number or a dial, in km/h or mph |

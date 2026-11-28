@@ -103,6 +103,10 @@ body { font-family: system-ui, sans-serif; }
 /* a results panel hides the driving instruments, as in the original */
 #stage-hud.panel-open .hud-timer, #stage-hud.panel-open .hud-lights, #stage-hud.panel-open .hud-gear, #stage-hud.panel-open .hud-speed,
 #stage-hud.panel-open .hud-progress { visibility: hidden; }
+#stage-hud .hud-map { position: absolute; left: calc(var(--u) * 30); top: 50%; width: calc(var(--u) * 260); height: calc(var(--u) * 420);
+  transform: translateY(-50%); }
+#stage-hud .hud-map svg { display: block; overflow: visible; }
+#stage-hud:not(.map-on) .hud-map, #stage-hud.map-on .hud-progress, #stage-hud.panel-open .hud-map { display: none; }
 body.no-debug #frame-hud { display: none; }
 body.no-hud #frame-hud, body.no-hud #stage-hud { display: none; }
 
