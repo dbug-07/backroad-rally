@@ -19,6 +19,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync } from 'no
 import { extname, join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { defaultChrome } from './chrome.mjs';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const arg = (k, d) => {
@@ -160,7 +161,7 @@ const extra = arg('--params', '');
 const jumpAt = Number(arg('--jump-at', '-1'));
 const solo = arg('--solo', ''); // only this group (the user volumes in localStorage), to find where a sound comes from
 mkdirSync(out, { recursive: true });
-const executablePath = arg('--chrome', process.env.CHROME_PATH ?? '/usr/bin/google-chrome-stable');
+const executablePath = arg('--chrome', defaultChrome());
 const tuning = JSON.parse(readFileSync(join(repo, 'public', 'data', 'cars_tuning.json'), 'utf8'));
 
 const browser = await chromium.launch({

@@ -13,6 +13,7 @@
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { defaultChrome } from './chrome.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (k, d) => {
@@ -34,7 +35,7 @@ const shots = arg('--shots', '').split(',').filter(Boolean).map(Number);
 const seconds = Number(arg('--seconds', '0'));
 const draw = arg('--draw', '');
 const out = arg('--out', 'shots/stage');
-const executablePath = arg('--chrome', process.env.CHROME_PATH ?? '/usr/bin/google-chrome-stable');
+const executablePath = arg('--chrome', defaultChrome());
 mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch({

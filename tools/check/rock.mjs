@@ -12,6 +12,7 @@
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { defaultChrome } from './chrome.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (k, d) => {
@@ -26,7 +27,7 @@ const meshes = arg('--meshes', 'SM_Rock_A,SM_Rock_B,SM_Rock_C,SM_Boulder_A').spl
 const per = Number(arg('--per', '2'));
 const [w, h] = arg('--size', '1280x534').split('x').map(Number);
 const out = arg('--out', 'shots/rock');
-const executablePath = arg('--chrome', process.env.CHROME_PATH ?? '/usr/bin/google-chrome-stable');
+const executablePath = arg('--chrome', defaultChrome());
 mkdirSync(out, { recursive: true });
 
 const CAR_HALF = 2.0; // m, nose to centre (the cars are 3.5-4.3 m long)

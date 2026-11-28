@@ -19,6 +19,7 @@
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { defaultChrome } from './chrome.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (k, d) => {
@@ -32,7 +33,7 @@ const out = arg('--out', 'shots/fx');
 const tag = arg('--tag', `${w}x${h}`);
 const webgpu = argv.includes('--webgpu');
 const gpu = arg('--gpu', 'igpu');
-const executablePath = arg('--chrome', process.env.CHROME_PATH ?? '/usr/bin/google-chrome-stable');
+const executablePath = arg('--chrome', defaultChrome());
 mkdirSync(out, { recursive: true });
 
 const env = { ...process.env };

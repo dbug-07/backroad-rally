@@ -11,6 +11,7 @@
 // preload gets). Headless Chrome with the hardware WebGL2 flags (?webgl) unless --webgpu.
 import { chromium } from 'playwright-core';
 import { writeFileSync } from 'node:fs';
+import { defaultChrome } from './chrome.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (k, d) => {
@@ -23,7 +24,7 @@ const latency = Number(arg('--latency', '20'));
 const stage = arg('--stage', 'wales');
 const menuWait = Number(arg('--menu-wait', '0'));
 const webgpu = argv.includes('--webgpu');
-const executablePath = arg('--chrome', process.env.CHROME_PATH ?? '/usr/bin/google-chrome-stable');
+const executablePath = arg('--chrome', defaultChrome());
 
 const browser = await chromium.launch({
   executablePath,

@@ -13,6 +13,7 @@
 import { chromium } from 'playwright-core';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { defaultChrome } from './chrome.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (k, d) => {
@@ -22,7 +23,7 @@ const arg = (k, d) => {
 const base = arg('--url', 'http://localhost:4173/backroad-rally/');
 const out = arg('--out', 'shots/hud');
 const at = Number(arg('--at', '62'));
-const executablePath = arg('--chrome', process.env.CHROME_PATH ?? '/usr/bin/google-chrome-stable');
+const executablePath = arg('--chrome', defaultChrome());
 mkdirSync(out, { recursive: true });
 
 const DEFAULT = [

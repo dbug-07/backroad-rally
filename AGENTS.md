@@ -23,10 +23,10 @@ npm run build           # tsc + production build into dist/, served under /backr
 ## Environment
 
 - Node 24 or later.
-- The browser checks in `tools/check/` were written on Linux. They default to
-  `/usr/bin/google-chrome-stable` with Wayland or X11 flags, so on Windows they need changes
-  before they run. They need a build served by `node tools/check/serve.mjs`; `vite preview`
-  does not work for them.
+- The browser checks in `tools/check/` need a build served by
+  `node tools/check/serve.mjs`; `vite preview` does not work for them. Where there is no Linux
+  Chrome they use playwright-core's own Chromium, on Windows pointed at the GPU through D3D11
+  (`tools/check/chrome.mjs`). `browsers.mjs` is a Linux-only browser matrix.
 
 ## Traps
 

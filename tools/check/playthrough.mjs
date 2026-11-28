@@ -8,6 +8,7 @@
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { defaultChrome } from './chrome.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (k, d) => {
@@ -23,7 +24,7 @@ const webgpu = argv.includes('--webgpu');
 mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch({
-  executablePath: arg('--chrome', process.env.CHROME_PATH ?? '/usr/bin/google-chrome-stable'),
+  executablePath: arg('--chrome', defaultChrome()),
   args: (process.env.CHROME_ARGS ?? (webgpu ? '--enable-unsafe-webgpu --enable-features=Vulkan --ignore-gpu-blocklist' : '--use-gl=angle --use-angle=gl-egl --ignore-gpu-blocklist')).split(' '),
 });
 const page = await browser.newPage({ viewport: { width: w, height: h } });

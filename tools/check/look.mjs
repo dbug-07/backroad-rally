@@ -15,6 +15,7 @@
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { defaultChrome } from './chrome.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (k, d) => {
@@ -35,7 +36,7 @@ const extra = arg('--params', '');
 const perfSeconds = Number(arg('--perf', '0'));
 const out = arg('--out', 'shots/look');
 const tag = arg('--tag', '');
-const executablePath = arg('--chrome', process.env.CHROME_PATH ?? '/usr/bin/google-chrome-stable');
+const executablePath = arg('--chrome', defaultChrome());
 mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch({

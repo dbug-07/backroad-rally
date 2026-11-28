@@ -13,6 +13,7 @@
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { defaultChrome } from './chrome.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (k, d) => {
@@ -27,7 +28,7 @@ const weathers = arg('--weathers', '').split(',');
 const [w, h] = arg('--size', '1280x534').split('x').map(Number);
 const wait = Number(arg('--wait', '3'));
 const out = arg('--out', 'shots/stages');
-const executablePath = arg('--chrome', process.env.CHROME_PATH ?? '/usr/bin/google-chrome-stable');
+const executablePath = arg('--chrome', defaultChrome());
 mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch({

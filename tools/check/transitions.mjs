@@ -16,6 +16,7 @@ import { chromium } from 'playwright-core';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync, execSync } from 'node:child_process';
 import { join } from 'node:path';
+import { defaultChrome } from './chrome.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (k, d) => {
@@ -27,7 +28,7 @@ const webgpu = argv.includes('--webgpu');
 const headed = argv.includes('--headed');
 const career = argv.includes('--career');
 const out = arg('--out', 'shots/transitions');
-const executablePath = arg('--chrome', process.env.CHROME_PATH ?? '/usr/bin/google-chrome-stable');
+const executablePath = arg('--chrome', defaultChrome());
 const frames = join(out, 'frames');
 rmSync(frames, { recursive: true, force: true });
 mkdirSync(frames, { recursive: true });

@@ -9,6 +9,7 @@
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { defaultChrome } from './chrome.mjs';
 
 const arg = (k, d) => {
   const i = process.argv.indexOf(k);
@@ -22,7 +23,7 @@ const rallies = Number(arg('--rallies', '0')); // stop after this many rallies i
 const out = arg('--out', 'shots/career');
 const [w, h] = arg('--size', '1920x1080').split('x').map(Number);
 const deadline = Date.now() + Number(arg('--minutes', '40')) * 60000;
-const executablePath = arg('--chrome', process.env.CHROME_PATH ?? '/usr/bin/google-chrome-stable');
+const executablePath = arg('--chrome', defaultChrome());
 mkdirSync(out, { recursive: true });
 const url = `${base}?menu=1&autocontinue=1&autopilot=${arg('--kmh', '120')}&minturn=0.3&timescale=${arg('--timescale', '4')}${webgpu ? '' : '&webgl'}`
   + `${arg('--params', '') ? `&${arg('--params', '')}` : ''}`;

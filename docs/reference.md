@@ -1085,7 +1085,9 @@ makes the colliders, so the physics does not change. This takes about 35 ms.
 
 The check scripts use headless Chrome through playwright-core:
 
-- If Chrome is in a different location, set `CHROME_PATH`.
+- If Chrome is in a different location, set `CHROME_PATH`. Without it and without a Linux
+  Chrome, the scripts use the Chromium of playwright-core (`tools/check/chrome.mjs`). On
+  Windows, that module sets `CHROME_ARGS` to use the GPU through D3D11.
 - On Linux, set `CHROME_ARGS="--use-gl=angle --use-angle=gl-egl --ignore-gpu-blocklist"`
   and use `--webgl`. This gets the GPU, not software rendering.
 - Headless Chrome cannot take screenshots of WebGPU.

@@ -24,6 +24,7 @@ import { chromium } from 'playwright-core';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { join } from 'node:path';
+import { defaultChrome } from './chrome.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (k, d) => {
@@ -39,7 +40,7 @@ const configs = arg('--configs', 'quality=auto').split(';').map((s) => s.trim())
 const spots = arg('--spots', '').split(',').filter(Boolean).map(Number);
 const hold = Number(arg('--hold', '3'));
 const out = arg('--out', 'shots/perf');
-const executablePath = arg('--chrome', process.env.CHROME_PATH ?? '/usr/bin/google-chrome-stable');
+const executablePath = arg('--chrome', defaultChrome());
 mkdirSync(out, { recursive: true });
 
 const env = { ...process.env };
