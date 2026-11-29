@@ -82,7 +82,8 @@ function drift(car: string, s: Surface, throttle: number, into: number | ((t: nu
   runUp(v, step, 60);
   let t = 0;
   for (; t < 0.35; t += PHYSICS_DT) step({ ...noInput(), steer: -1, handbrake: true });
-  let slipSum = 0, n = 0, inDrift = 0, minK = 999, spun = false;
+  let slipSum = 0, n = 0, inDrift = 0, minK = 999, spun = false, turn = 0, latSum = 0;
+  let prevHead = Math.atan2(v.velocity.z, v.velocity.x);
   const slips: number[] = [];
   for (t = 0; t < 3; t += PHYSICS_DT) {
     // left-hand drift: slip > 0; steering into it is negative steer
@@ -90,7 +91,12 @@ function drift(car: string, s: Surface, throttle: number, into: number | ((t: nu
     step({ ...noInput(), throttle, steer: -k, digitalSteer: typeof into !== 'number' });
     const sl = v.bodySlipDeg;
     if (Math.abs(sl) > 100) spun = true;
+    const head = Math.atan2(v.velocity.z, v.velocity.x);
+    const dh = norm(((head - prevHead) * 180) / Math.PI);
+    prevHead = head;
     if (t > 0.5) {
+      turn += dh;
+      latSum += (Math.abs(dh / PHYSICS_DT) * (Math.PI / 180) * v.velocity.length()) / 9.81;
       slipSum += sl;
       n++;
       if (sl > 12 && sl < 55) inDrift += PHYSICS_DT;
@@ -98,7 +104,7 @@ function drift(car: string, s: Surface, throttle: number, into: number | ((t: nu
     }
     if (Math.abs(t - 1) < PHYSICS_DT / 2 || Math.abs(t - 2) < PHYSICS_DT / 2 || Math.abs(t - 2.99) < PHYSICS_DT / 2) slips.push(sl);
   }
-  return `slip@1/2/3s=${slips.map(f0).join('/')} mean=${f0(slipSum / Math.max(1, n))} drifting=${inDrift.toFixed(1)}s/2.5 min_kmh=${f0(minK)} end_kmh=${f0(v.speedKmh)}${spun ? ' SPUN' : ''}`;
+  return `slip@1/2/3s=${slips.map(f0).join('/')} mean=${f0(slipSum / Math.max(1, n))} drifting=${inDrift.toFixed(1)}s/2.5 path_turn=${f0(Math.abs(turn))}deg/2.5s lat_g=${(latSum / Math.max(1, n)).toFixed(2)} min_kmh=${f0(minK)} end_kmh=${f0(v.speedKmh)}${spun ? ' SPUN' : ''}`;
 }
 
 /** Keyboard full lock at speed for 2.5 s with throttle held: the corner the car can make. */

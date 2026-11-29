@@ -23,6 +23,7 @@ export type ResetFinder = (v: Vehicle) => { position: Vector3; yawDeg: number } 
 
 export class Arcade implements ArcadeLayer {
   private tmpDir = new Vector3();
+  private tmpPerp = new Vector3();
   stabilityAssist: number;
   countersteerAssist: number;
   autoRecover = true;
@@ -302,6 +303,26 @@ export class Arcade implements ArcadeLayer {
         if (A.drift_drive_accel > 0 && v.velocity.lengthSq() > 1) {
           const k = A.drift_drive_accel * thrW * dw * ramp(Math.abs(v.bodySlipDeg), 8, 25);
           v.addAccel(this.tmpDir.copy(v.velocity).normalize().multiplyScalar(k), dt);
+        }
+        // the slide turns the car: bend the travel toward the nose (across the velocity, so no speed is lost), more
+        // with the steer into the turn and less with counter-steer; without it a sliding car corners worse than one
+        // on grip, and a drift is pointless
+        if (A.drift_turn_accel > 0 && v.velocity.lengthSq() > 1) {
+          const u = this.tmpDir.copy(v.velocity);
+          u.y = 0;
+          const sp = u.length();
+          if (sp > 1) {
+            u.divideScalar(sp);
+            const f = v.forward;
+            const along = f.x * u.x + f.z * u.z;
+            this.tmpPerp.set(f.x - along * u.x, 0, f.z - along * u.z);
+            const len = this.tmpPerp.length();
+            if (len > 1e-3) {
+              const steerW = clamp(0.6 + 0.4 * into, 0.2, 1);
+              const k = A.drift_turn_accel * dw * ramp(Math.abs(v.bodySlipDeg), 5, 20) * steerW * ramp(sp * 3.6, A.drift_min_kmh, A.drift_min_kmh + 20);
+              v.addAccel(this.tmpPerp.multiplyScalar(k / len), dt);
+            }
+          }
         }
       }
       // stability assist: damp yaw that grows the slide, pull the nose back past the max slip angle (not while the

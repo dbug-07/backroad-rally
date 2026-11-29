@@ -44,7 +44,8 @@ export const ARCADE_DEFAULTS = {
   // drift assist (src/sim/arcade.ts updateDrift): holds a slide at a slip angle set by the throttle and the steer
   drift_min_kmh: 20, drift_enter_deg: 10, drift_exit_deg: 4, drift_in_s: 0.1, drift_out_s: 0.3,
   drift_lift_deg: 6, drift_hold_deg: 25, drift_into_deg: 22, drift_max_deg: 55,
-  drift_kp: 10, drift_kd: 5, drift_max_yaw_accel: 300, drift_drive_accel: 0,
+  drift_kp: 10, drift_kd: 5, drift_max_yaw_accel: 300, drift_drive_accel: 0, drift_turn_accel: 0,
+  // drift_turn_accel: sideways push (m/s^2) toward the nose in a held drift, so a slide corners harder than grip
   // rear grip in a drift on full throttle (the wheelspin that keeps a real drift going); it comes back on a lift
   drift_rear_grip: 1,
   power_slip_start_cms: 150, power_slip_full_cms: 500, power_throttle_start: 0.5, power_throttle_full: 0.9,

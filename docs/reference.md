@@ -1078,9 +1078,11 @@ These parts are not in the original game. Their values are in `cars_tuning.json`
 - **Drift assist.** When the slip angle is more than 15° with the throttle on, or 10°
   after the handbrake, the assist holds the slide (`src/sim/arcade.ts` `updateDrift`).
   The throttle sets the angle that it holds (6° with no throttle, 25° with full
-  throttle). Steer into the turn for up to 22° more. Counter-steer or lift to make the
-  car straight. On the throttle, the rear grip goes down to × 0.75 and a small push
-  along the travel keeps the speed. The stability assist is off while the drift assist
+  throttle). Steer into the turn for up to 12° more, to a maximum of 38°. Counter-steer
+  or lift to make the car straight. On the throttle, the rear grip goes down to × 0.75
+  and a small push along the travel keeps the speed. A push across the travel, toward
+  the nose (`drift_turn_accel`), makes a drift turn tighter than grip does; steer into
+  the turn for more of it, counter-steer for less. The stability assist is off while the drift assist
   holds the slide. If the car swings through straight to the other side, the drift
   assist stays off for 0.8 s, unless you pull the handbrake. The setting "drift assist"
   scales it; at off, the stability assist handles slides as in the original.
